@@ -20,7 +20,12 @@ export class Game {
             height: Config.height,
             background: Config.background,
             antialias: true,
-            resolution: Math.min(window.devicePixelRatio || 1, 2),
+            // design space is scaled to the window, so render at the on-screen density
+            resolution: Math.min(
+                3,
+                (window.devicePixelRatio || 1) *
+                Math.max(1, Math.min(window.innerWidth / Config.width, window.innerHeight / Config.height))
+            ),
             autoDensity: true,
             // resizeTo: window,
         })
@@ -32,6 +37,11 @@ export class Game {
         await Promise.all([PIXI.Assets.loadBundle('cards'), loadFonts()])
 
         resize(this.app)
+
+        // layouts differ per orientation, so rebuild when the device is rotated
+        window.addEventListener('resize', () => {
+            if ((window.innerWidth < window.innerHeight) !== Config.portrait) location.reload()
+        })
 
         const gameScene = new GameScene(this.app)
 

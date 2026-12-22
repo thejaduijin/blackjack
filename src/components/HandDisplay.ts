@@ -60,8 +60,8 @@ export class HandDisplay extends PIXI.Container {
             this.cardObjs[index] = card
 
             card.playDeal(
-                this.dealOrigin.x - this.x,
-                this.dealOrigin.y - this.y,
+                (this.dealOrigin.x - this.x) / this.scale.x,
+                (this.dealOrigin.y - this.y) / this.scale.y,
                 this.delayOffset + newCount * 0.3
             )
             newCount++

@@ -33,6 +33,10 @@ export class GameScene extends PIXI.Container {
     betSpot!: PIXI.Graphics
     betLabel!: PIXI.Text
     table!: Table
+    portrait = false
+    spotGroup = new PIXI.Container()
+    screenW = 0
+    screenH = 0
     private prevChipCount = 0
 
     dealer = new Dealer()
@@ -70,6 +74,7 @@ export class GameScene extends PIXI.Container {
         this.gamePlayContainer.visible = true;
         this.chipTray.visible = false;
 
+        this.layoutSpot(true)
         this.disableBettingControls();
         this.enableActionButtons();
         this.enableHand();
@@ -413,6 +418,10 @@ export class GameScene extends PIXI.Container {
             false   // never "active" highlight for dealer
         )
         // Player cards — ALWAYS use HandDisplay0 for normal play too
+        if (this.portrait) {
+            this.handDisplay0.x = this.screenW / 2 - (this.gameManager.isSplit ? 110 : 40)
+        }
+
         if (this.gameManager.isSplit) {
             this.handDisplay0.visible = true
             this.handDisplay1.visible = true
@@ -531,6 +540,7 @@ export class GameScene extends PIXI.Container {
         this.updateBetControls()
 
         this.disableHand();
+        this.layoutSpot(false)
 
         this.gamePlayContainer.visible = false;
         this.chipTray.visible = true;
@@ -549,6 +559,10 @@ export class GameScene extends PIXI.Container {
     addDealer(app: PIXI.Application) {
         this.dealer.x = app.screen.width / 2
         this.dealer.y = 120
+        if (this.portrait) {
+            this.dealer.position.set(app.screen.width - 80, 72)
+            this.dealer.scale.set(0.5)
+        }
         this.addChild(this.dealer)
 
         // Keep dealerContainer for card sprites
@@ -560,12 +574,20 @@ export class GameScene extends PIXI.Container {
         this.dealerHandDisplay.x = app.screen.width / 4
         this.dealerHandDisplay.y = app.screen.height / 3
         this.dealerHandDisplay.visible = false;
+        if (this.portrait) {
+            this.dealerHandDisplay.scale.set(0.7)
+            this.dealerHandDisplay.position.set(app.screen.width / 2 - 40, 140)
+        }
         this.addChild(this.dealerHandDisplay)
     }
 
     createHUD() {
         this.hud.x = 52
         this.hud.y = 48
+        if (this.portrait) {
+            this.hud.position.set(34, 34)
+            this.hud.scale.set(0.62)
+        }
         this.addChild(this.hud)
     }
 
@@ -587,6 +609,14 @@ export class GameScene extends PIXI.Container {
         this.handDisplay1.y = app.screen.height / 3
         this.handDisplay1.visible = false
         this.addChild(this.handDisplay1)
+
+        if (this.portrait) {
+            this.handDisplay0.scale.set(0.7)
+            this.handDisplay1.scale.set(0.7)
+            this.handDisplay0.y = this.handDisplay1.y = 300
+            this.handDisplay0.x = app.screen.width / 2 - 40
+            this.handDisplay1.x = app.screen.width / 2 + 10
+        }
     }
 
     splitButton(app: any, yPos: number) {
@@ -638,6 +668,13 @@ export class GameScene extends PIXI.Container {
         this.chipTray.y = app.screen.height - 100
 
         window.innerWidth > window.innerHeight ? this.chipTray.scale.set(1) : this.chipTray.scale.set(0.7)
+        if (this.portrait) {
+            // tray content spans x -60 .. 510 (centre 225)
+            const k = Math.min(1, (app.screen.width - 60) / 570)
+            this.chipTray.scale.set(k)
+            this.chipTray.x = app.screen.width / 2 - 225 * k
+            this.chipTray.y = app.screen.height - 80
+        }
         this.addChild(this.chipTray);
     }
 
@@ -743,6 +780,9 @@ export class GameScene extends PIXI.Container {
 
     constructor(app: PIXI.Application) {
         super();
+        this.screenW = app.screen.width
+        this.screenH = app.screen.height
+        this.portrait = this.screenW < this.screenH
         this.table = new Table(app.screen.width, app.screen.height)
         this.addChild(this.table)
         this.dealerHandDisplay.dealOrigin = this.table.shoePos
@@ -756,9 +796,12 @@ export class GameScene extends PIXI.Container {
         this.betSpotCell(app);
         this.addBetText();
         this.createBtn(app)
+        if (this.portrait) this.layoutPortraitButtons()
         this.disableActionButtons();
         this.updateBetControls();
         this.createPopUp(app)
+        this.popup.maxWidth = app.screen.width - 30
+        this.insurancePopup.maxWidth = app.screen.width - 30
         this.createInsurancePopup(app)
         this.setPositions();
     }
@@ -875,9 +918,9 @@ export class GameScene extends PIXI.Container {
             },
         })
         this.betLabel.anchor.set(0.5)
-        this.betLabel.x = this.betSpot.x
-        this.betLabel.y = this.betSpot.y + 78
-        this.addChild(this.betLabel)
+        this.betLabel.x = 0
+        this.betLabel.y = 78
+        this.spotGroup.addChild(this.betLabel)
     }
 
     betSpotCell(app: any) {
@@ -887,14 +930,16 @@ export class GameScene extends PIXI.Container {
         this.betSpot.circle(0, 0, 50).stroke({ width: 4, color: Theme.gold, alpha: 0.9 })
         this.betSpot.circle(0, 0, 42).stroke({ width: 1.5, color: Theme.gold, alpha: 0.4 })
 
-        this.betSpot.x = app.screen.width / 2;
-        this.betSpot.y = app.screen.height - 275;
-        this.addChild(this.betSpot);
+        this.spotGroup.position.set(
+            app.screen.width / 2,
+            this.portrait ? app.screen.height * 0.44 : app.screen.height - 275
+        )
+        this.spotGroup.addChild(this.betSpot)
+        this.addChild(this.spotGroup);
         gsap.to(this.betSpot.scale, { x: 1.06, y: 1.06, duration: 1.2, yoyo: true, repeat: -1, ease: 'sine.inOut' })
 
-        this.betContainer.x = this.betSpot.x;
-        this.betContainer.y = this.betSpot.y;
-        this.addChild(this.betContainer);
+        this.betContainer.position.set(0, 0)
+        this.spotGroup.addChild(this.betContainer);
     }
 
     updateBetControls() {
@@ -982,6 +1027,42 @@ export class GameScene extends PIXI.Container {
             }
         })
         this.prevChipCount = chips.length
+    }
+
+    /** Portrait only: shrink the bet spot into the corner once cards are dealt. */
+    layoutSpot(play: boolean) {
+        if (!this.portrait) return
+        gsap.to(this.table.texts, { alpha: play ? 0 : 1, duration: 0.4 })
+        gsap.to(this.spotGroup, {
+            x: play ? 62 : this.screenW / 2,
+            y: play ? 150 : this.screenH * 0.44,
+            duration: 0.4,
+            ease: 'power2.inOut',
+        })
+        gsap.to(this.spotGroup.scale, {
+            x: play ? 0.5 : 1,
+            y: play ? 0.5 : 1,
+            duration: 0.4,
+            ease: 'power2.inOut',
+        })
+    }
+
+    layoutPortraitButtons() {
+        const w = this.screenW
+        const y = this.screenH - 170
+        const cols = [0, 1, 2, 3].map(i => 70 + ((w - 140) / 3) * i)
+        const place = (b: IconButton, i: number) => {
+            b.position.set(cols[i], y)
+            b.setBaseScale(0.8)
+        }
+        place(this.clearBtn, 0)
+        place(this.undoBtn, 1)
+        place(this.doubleBtn, 2)
+        place(this.dealBtn, 3)
+        place(this.newGameBtn, 0)
+        place(this.splitBtn, 1)
+        place(this.hitBtn, 2)
+        place(this.standBtn, 3)
     }
 
     setPositions() {

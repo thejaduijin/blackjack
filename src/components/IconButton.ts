@@ -13,6 +13,7 @@ export class IconButton extends PIXI.Container {
     private icon: PIXI.Sprite
     private btn_label: PIXI.Text
     private hovered = false
+    private baseScale = 1
     private glow: PIXI.Graphics
 
     constructor(
@@ -73,12 +74,12 @@ export class IconButton extends PIXI.Container {
 
         this.on('pointerover', () => {
             this.hovered = true
-            gsap.to(this.scale, { x: 1.08, y: 1.08, duration: 0.15 })
+            gsap.to(this.scale, { x: this.baseScale * 1.08, y: this.baseScale * 1.08, duration: 0.15 })
             gsap.to(this.glow, { alpha: 1, duration: 0.15 })
         })
         this.on('pointerout', () => {
             this.hovered = false
-            gsap.to(this.scale, { x: 1, y: 1, duration: 0.15 })
+            gsap.to(this.scale, { x: this.baseScale, y: this.baseScale, duration: 0.15 })
             gsap.to(this.glow, { alpha: 0, duration: 0.15 })
         })
         this.on('pointerdown', this.pressAnim.bind(this))
@@ -89,12 +90,17 @@ export class IconButton extends PIXI.Container {
         this.on('pointerupoutside', this.releaseAnim.bind(this))
     }
 
+    setBaseScale(s: number) {
+        this.baseScale = s
+        this.scale.set(s)
+    }
+
     pressAnim() {
-        gsap.to(this.scale, { x: 0.9, y: 0.9, duration: 0.1 })
+        gsap.to(this.scale, { x: this.baseScale * 0.9, y: this.baseScale * 0.9, duration: 0.1 })
     }
 
     releaseAnim() {
-        const s = this.hovered ? 1.08 : 1
+        const s = this.baseScale * (this.hovered ? 1.08 : 1)
         gsap.to(this.scale, { x: s, y: s, duration: 0.1 })
     }
 
@@ -103,7 +109,7 @@ export class IconButton extends PIXI.Container {
         this.alpha = disabled ? 0.45 : 1;
         if (disabled) {
             this.hovered = false
-            this.scale.set(1)
+            this.scale.set(this.baseScale)
             this.glow.alpha = 0
         }
     }

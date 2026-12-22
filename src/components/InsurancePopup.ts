@@ -4,6 +4,7 @@ import { IconButton } from './IconButton'
 import { Theme, drawPanel, goldTextFill } from '../ui/Theme'
 
 export class InsurancePopup extends PIXI.Container {
+    maxWidth = Infinity
     private bg: PIXI.Graphics
     private titleText: PIXI.Text
     private amountText: PIXI.Text
@@ -85,9 +86,10 @@ export class InsurancePopup extends PIXI.Container {
             onNo()
         })
 
+        const fit = Math.min(1, this.maxWidth / 500)
         gsap.to(this.scale, {
-            x: 1,
-            y: 1,
+            x: fit,
+            y: fit,
             duration: 0.4,
             ease: 'back.out(1.7)',
         })

@@ -4,10 +4,13 @@ import { Theme, goldTextFill, linearGradient } from '../ui/Theme'
 export class Table extends PIXI.Container {
   /** Where cards fly in from (global coords). */
   shoePos: { x: number; y: number }
+  /** table lettering (can be faded out while cards are on the table) */
+  texts = new PIXI.Container()
 
   constructor(w: number, h: number) {
     super()
-    this.shoePos = { x: w - 135, y: 105 }
+    const portrait = w < h
+    this.shoePos = portrait ? { x: w - 80, y: 72 } : { x: w - 135, y: 105 }
 
     // Wooden frame
     const frame = new PIXI.Graphics()
@@ -88,15 +91,18 @@ export class Table extends PIXI.Container {
     })
     sub.anchor.set(0.5)
     sub.alpha = 0.35
-    const maxW = w * 0.55
+    const maxW = portrait ? w * 0.8 : w * 0.55
     const k = Math.min(1, maxW / Math.max(title.width, sub.width))
     title.scale.set(k)
     sub.scale.set(k)
-    title.position.set(w / 2, h * 0.44)
-    sub.position.set(w / 2, h * 0.44 + 34 * k)
-    this.addChild(title, sub)
+    title.position.set(w / 2, portrait ? h * 0.3 : h * 0.44)
+    sub.position.set(w / 2, (portrait ? h * 0.3 : h * 0.44) + 34 * k)
+    sub.visible = !portrait
+    this.texts.addChild(title, sub)
+    this.addChild(this.texts)
 
-    // Card shoe
+    // Card shoe (portrait: cards come from behind the dealer instead)
+    if (portrait) return
     const shoe = new PIXI.Graphics()
     const sx = this.shoePos.x - 50, sy = this.shoePos.y - 40
     shoe.roundRect(sx + 4, sy + 8, 100, 70, 10).fill({ color: 0x000000, alpha: 0.4 })

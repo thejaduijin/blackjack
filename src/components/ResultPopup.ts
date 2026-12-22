@@ -7,6 +7,9 @@ type Tone = 'win' | 'lose' | 'push'
 export class ResultPopup extends PIXI.Container {
   bg: PIXI.Graphics
   text: PIXI.Text
+  /** max on-screen width; the popup scales down to fit */
+  maxWidth = Infinity
+  private fit = 1
   private sparks = new PIXI.Container()
   private timeline?: gsap.core.Timeline
 
@@ -71,6 +74,7 @@ export class ResultPopup extends PIXI.Container {
     if (this.text.width > maxW) this.text.scale.set(maxW / this.text.width)
     this.text.style.fill = tone === 'win' ? goldTextFill() : tone === 'lose' ? 0xffb3ab : 0xe6edf3
     this.draw(tone, w, 170)
+    this.fit = Math.min(1, this.maxWidth / w)
 
     this.visible = false
     this.alpha = 1
@@ -82,7 +86,7 @@ export class ResultPopup extends PIXI.Container {
         this.visible = true
         if (tone === 'win') this.burst()
       })
-      .to(this.scale, { x: 1, y: 1, duration: 0.45, ease: 'back.out(1.7)' })
+      .to(this.scale, { x: this.fit, y: this.fit, duration: 0.45, ease: 'back.out(1.7)' })
       .to(this, {
         alpha: 0,
         delay: 2,
