@@ -9,74 +9,28 @@ export class Chip extends PIXI.Container {
 
     this.amount = amount
 
-    let alias = 'chip_1'
+    const alias = [1, 5, 10, 25, 50, 100].includes(amount) ? `chip_${amount}` : 'chip_1'
 
-    switch (amount) {
-      case 1:
-        alias = 'chip_1'
-        break
-
-      case 5:
-        alias = 'chip_5'
-        break
-
-      case 10:
-        alias = 'chip_10'
-        break
-
-      case 25:
-        alias = 'chip_25'
-        break
-
-      case 50:
-        alias = 'chip_50'
-        break
-
-      case 100:
-        alias = 'chip_100'
-        break
-    }
+    // Drop shadow
+    const shadow = new PIXI.Graphics()
+    shadow.ellipse(0, 6, 34, 30).fill({ color: 0x000000, alpha: 0.18 })
+    shadow.ellipse(0, 5, 31, 27).fill({ color: 0x000000, alpha: 0.18 })
+    this.addChild(shadow)
 
     const sprite = PIXI.Sprite.from(alias)
-
     sprite.anchor.set(0.5)
-
     sprite.width = 70
     sprite.height = 70
-
     this.addChild(sprite)
 
     this.eventMode = 'static'
     this.cursor = 'pointer'
 
-    this.on('pointerdown', () => {
+    const down = () => gsap.to(this.scale, { x: 0.9, y: 0.9, duration: 0.1 })
+    const up = () => gsap.to(this.scale, { x: 1, y: 1, duration: 0.1 })
 
-      gsap.to(this.scale, {
-        x: 0.9,
-        y: 0.9,
-        duration: 0.1
-      })
-
-    })
-
-    this.on('pointerup', () => {
-
-      gsap.to(this.scale, {
-        x: 1,
-        y: 1,
-        duration: 0.1
-      })
-
-    })
-
-    this.on('pointerupoutside', () => {
-
-      gsap.to(this.scale, {
-        x: 1,
-        y: 1,
-        duration: 0.1
-      })
-
-    })
+    this.on('pointerdown', down)
+    this.on('pointerup', up)
+    this.on('pointerupoutside', up)
   }
 }

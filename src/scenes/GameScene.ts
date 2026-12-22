@@ -5,10 +5,11 @@ import { ChipTray } from '../components/ChipTray'
 import { HUD } from '../components/HUD'
 import { GameManager } from '../managers/GameManager'
 import { BetManager } from '../managers/BetManager'
-import { Card } from '../components/Card'
+import { Table } from '../components/Table'
+import { Theme, goldTextFill } from '../ui/Theme'
+import gsap from 'gsap'
 import { ResultPopup } from '../components/ResultPopup'
 import { Chip } from '../components/Chip'
-// import gsap from 'gsap'
 import { IconButton } from '../components/IconButton'
 import { InsurancePopup } from '../components/InsurancePopup'
 import { HandDisplay } from '../components/HandDisplay'
@@ -30,6 +31,9 @@ export class GameScene extends PIXI.Container {
     splitBtn!: IconButton
 
     betSpot!: PIXI.Graphics
+    betLabel!: PIXI.Text
+    table!: Table
+    private prevChipCount = 0
 
     dealer = new Dealer()
     hud = new HUD()
@@ -151,7 +155,7 @@ export class GameScene extends PIXI.Container {
             () => {
                 const success = this.betManager.placeInsurance()
                 if (!success) {
-                    this.popup.show('NOT ENOUGH BALANCE!')
+                    this.popup.show('NOT ENOUGH BALANCE!', 0)
                 }
                 this.refreshHUD()
                 this.enableActionButtons()
@@ -191,14 +195,14 @@ export class GameScene extends PIXI.Container {
         if (this.gameManager.playerBusted()) {
             if (this.gameManager.isSplit && !this.gameManager.isLastHand()) {
                 // Hand 0 busted — move to hand 1
-                this.popup.show('BUSTED! NEXT HAND')
+                this.popup.show('BUSTED! NEXT HAND', 0.5)
                 this.gameManager.nextHand()
                 this.isFirstAction = true
                 setTimeout(() => {
-                    this.popup.visible = false
+                    this.popup.hide()
                     this.renderHands()
                     this.updateActionButtons()
-                }, 1000)
+                }, 2200)
             } else {
                 // Last hand or no split — end round
                 this.popup.show('BUSTED!')
@@ -398,12 +402,6 @@ export class GameScene extends PIXI.Container {
             return value
         })
 
-        visibleDealerCards.forEach((cardValue, index) => {
-            const card = new Card(cardValue)
-            card.x = index * 20
-            card.y = index * 20
-            this.dealerContainer.addChild(card)
-        })
         const dealerTotal = this.showDealerCards
             ? this.gameManager.getDealerTotal()
             : calculateHand([this.gameManager.dealerCards[0]])  // upcard only
@@ -414,18 +412,6 @@ export class GameScene extends PIXI.Container {
             0,      // no bet label for dealer
             false   // never "active" highlight for dealer
         )
-        // Dealer cards — always use dealerContainer
-        this.gameManager.dealerCards.forEach((value, index) => {
-            let cardValue = value
-            if (index === 1 && !this.showDealerCards) {
-                cardValue = 'BACK'
-            }
-            const card = new Card(cardValue)
-            card.x = index * 20
-            card.y = index * 20
-            this.dealerContainer.addChild(card)
-        })
-
         // Player cards — ALWAYS use HandDisplay0 for normal play too
         if (this.gameManager.isSplit) {
             this.handDisplay0.visible = true
@@ -541,6 +527,7 @@ export class GameScene extends PIXI.Container {
 
         this.refreshHUD()
         this.betContainer.removeChildren()
+        this.prevChipCount = 0
         this.updateBetControls()
 
         this.disableHand();
@@ -577,8 +564,8 @@ export class GameScene extends PIXI.Container {
     }
 
     createHUD() {
-        this.hud.x = 20
-        this.hud.y = 20
+        this.hud.x = 52
+        this.hud.y = 48
         this.addChild(this.hud)
     }
 
@@ -606,7 +593,7 @@ export class GameScene extends PIXI.Container {
         this.splitBtn = new IconButton('btn_split', 'SPLIT', 48, 48, () => {
             this.handleSplit()
         })
-        this.splitBtn.position.set(app.screen.width - 230, yPos)
+        this.splitBtn.position.set(app.screen.width - 280, yPos)
         this.gamePlayContainer.addChild(this.splitBtn);
 
         // this.addChild(this.splitBtn)
@@ -618,7 +605,7 @@ export class GameScene extends PIXI.Container {
 
         const success = this.betManager.placeSplitBet()
         if (!success) {
-            this.popup.show('NOT ENOUGH BALANCE!')
+            this.popup.show('NOT ENOUGH BALANCE!', 0)
             return
         }
 
@@ -648,7 +635,7 @@ export class GameScene extends PIXI.Container {
         })
 
         window.innerWidth > window.innerHeight  ? this.chipTray.x = app.screen.width / 2 - 200 : this.chipTray.x = app.screen.width / 2 - 150;
-        this.chipTray.y = app.screen.height - 60
+        this.chipTray.y = app.screen.height - 100
 
         window.innerWidth > window.innerHeight ? this.chipTray.scale.set(1) : this.chipTray.scale.set(0.7)
         this.addChild(this.chipTray);
@@ -661,13 +648,14 @@ export class GameScene extends PIXI.Container {
     }
 
     clearButton(yPos: number) {
-        this.clearBtn = new IconButton('btn_clear', 'CLEAR', 48, 48, () => {
+        this.clearBtn = new IconButton('btn_clear', 'CLEAR', 44, 44, () => {
             this.betManager.clearBet()
             this.betContainer.removeChildren()
+            this.prevChipCount = 0
             this.refreshHUD();
             this.updateBetControls();
-        })
-        window.innerWidth > window.innerHeight ? this.clearBtn.position.set(40, yPos) : this.clearBtn.position.set(40, yPos - 80);
+        }, Theme.lose)
+        window.innerWidth > window.innerHeight ? this.clearBtn.position.set(90, yPos) : this.clearBtn.position.set(100, yPos - 80);
         this.gameControlContainer.addChild(this.clearBtn);
         this.addChild(this.gameControlContainer);
     }
@@ -675,13 +663,11 @@ export class GameScene extends PIXI.Container {
     undoButton(yPos: number) {
         this.undoBtn = new IconButton('btn_undo', 'UNDO', 48, 48, () => {
             this.betManager.undoBet()
-            if (this.betContainer.children.length > 0) {
-                this.betContainer.removeChildAt(this.betContainer.children.length - 1);
-            }
+            this.renderBetChips(this.betManager.currentBet)
             this.refreshHUD();
             this.updateBetControls();
         })
-        window.innerWidth > window.innerHeight ? this.undoBtn.position.set(130, yPos) : this.undoBtn.position.set(40, yPos - 170)
+        window.innerWidth > window.innerHeight ? this.undoBtn.position.set(170, yPos) : this.undoBtn.position.set(100, yPos - 170)
         this.gameControlContainer.addChild(this.undoBtn);
         // this.addChild(this.undoBtn)
     }
@@ -693,7 +679,7 @@ export class GameScene extends PIXI.Container {
             // this.refreshHUD();
             // this.updateBetControls();
         })
-        window.innerWidth > window.innerHeight ? this.doubleBtn.position.set(220, yPos) : this.doubleBtn.position.set(40, yPos - 260)
+        window.innerWidth > window.innerHeight ? this.doubleBtn.position.set(250, yPos) : this.doubleBtn.position.set(100, yPos - 260)
         this.gameControlContainer.addChild(this.doubleBtn);
 
         // this.addChild(this.doubleBtn)
@@ -702,8 +688,8 @@ export class GameScene extends PIXI.Container {
     dealButton(yPos: number) {
         this.dealBtn = new IconButton('btn_deal2', 'DEAL', 48, 48, () => {
             this.startGame()
-        })
-        window.innerWidth > window.innerHeight ? this.dealBtn.position.set(310, yPos) : this.dealBtn.position.set(330, yPos - 80)
+        }, Theme.win)
+        window.innerWidth > window.innerHeight ? this.dealBtn.position.set(330, yPos) : this.dealBtn.position.set(window.innerWidth - 100, yPos - 80)
         this.gameControlContainer.addChild(this.dealBtn);
 
         // this.addChild(this.dealBtn)
@@ -712,8 +698,8 @@ export class GameScene extends PIXI.Container {
     hitButton(app: any, yPos: number) {
         this.hitBtn = new IconButton('btn_hand', 'HIT', 48, 48, () => {
             this.hitPlayer()
-        })
-        this.hitBtn.position.set(app.screen.width - 150, yPos)
+        }, 0x4da3ff)
+        this.hitBtn.position.set(app.screen.width - 190, yPos)
         this.gamePlayContainer.addChild(this.hitBtn);
 
         // this.addChild(this.hitBtn)
@@ -722,8 +708,8 @@ export class GameScene extends PIXI.Container {
     standButton(app: any, yPos: number) {
         this.standBtn = new IconButton('btn_stand', 'STAND', 48, 48, () => {
             this.dealerTurn()
-        })
-        this.standBtn.position.set(app.screen.width - 60, yPos)
+        }, Theme.lose)
+        this.standBtn.position.set(app.screen.width - 100, yPos)
         this.gamePlayContainer.addChild(this.standBtn)
         this.addChild(this.gamePlayContainer);
     }
@@ -731,9 +717,9 @@ export class GameScene extends PIXI.Container {
     newGameButton(app: any, yPos: number) {
         this.newGameBtn = new IconButton('btn_new_game', 'NEW GAME', 48, 48, () => {
             this.resetGame()
-        })
+        }, Theme.win)
         this.newGameBtn.position.set(
-            app.screen.width - 340,
+            app.screen.width - 390,
             yPos
         )
         this.newGameBtn.visible = false;
@@ -743,7 +729,7 @@ export class GameScene extends PIXI.Container {
     }
 
     createBtn(app: PIXI.Application) {
-        const buttonY = app.screen.height - 80
+        const buttonY = app.screen.height - 115
         this.clearButton(buttonY);
         this.undoButton(buttonY);
         this.doubleButton(buttonY);
@@ -757,6 +743,12 @@ export class GameScene extends PIXI.Container {
 
     constructor(app: PIXI.Application) {
         super();
+        this.table = new Table(app.screen.width, app.screen.height)
+        this.addChild(this.table)
+        this.dealerHandDisplay.dealOrigin = this.table.shoePos
+        this.dealerHandDisplay.delayOffset = 0.15
+        this.handDisplay0.dealOrigin = this.table.shoePos
+        this.handDisplay1.dealOrigin = this.table.shoePos
         this.addDealer(app);
         this.addPlayer(app);
         this.createChipTray(app);
@@ -871,31 +863,34 @@ export class GameScene extends PIXI.Container {
     }
 
     addBetText() {
-        const betLabel = new PIXI.Text('BET', {
-            fill: '#ffffff',
-            fontSize: 24,
-            fontWeight: 'bold',
+        this.betLabel = new PIXI.Text({
+            text: 'PLACE YOUR BET',
+            style: {
+                fontFamily: Theme.fontTitle,
+                fontSize: 18,
+                fontWeight: '700',
+                letterSpacing: 3,
+                fill: goldTextFill(),
+                stroke: { color: 0x000000, width: 3 },
+            },
         })
-
-        betLabel.anchor.set(0.5)
-        betLabel.x = this.betSpot.x
-        betLabel.y = this.betSpot.y + 95
-        this.addChild(betLabel)
+        this.betLabel.anchor.set(0.5)
+        this.betLabel.x = this.betSpot.x
+        this.betLabel.y = this.betSpot.y + 78
+        this.addChild(this.betLabel)
     }
 
     betSpotCell(app: any) {
         this.betSpot = new PIXI.Graphics();
-        this.betSpot
-            .circle(0, 0, 45)
-            .stroke({
-                width: 4,
-                color: 0xff0000
-            })
-            .fill(0x111111);
+        this.betSpot.circle(0, 0, 62).fill({ color: Theme.gold, alpha: 0.12 })
+        this.betSpot.circle(0, 0, 50).fill({ color: 0x06240f, alpha: 0.55 })
+        this.betSpot.circle(0, 0, 50).stroke({ width: 4, color: Theme.gold, alpha: 0.9 })
+        this.betSpot.circle(0, 0, 42).stroke({ width: 1.5, color: Theme.gold, alpha: 0.4 })
 
         this.betSpot.x = app.screen.width / 2;
-        this.betSpot.y = app.screen.height - 250;
+        this.betSpot.y = app.screen.height - 275;
         this.addChild(this.betSpot);
+        gsap.to(this.betSpot.scale, { x: 1.06, y: 1.06, duration: 1.2, yoyo: true, repeat: -1, ease: 'sine.inOut' })
 
         this.betContainer.x = this.betSpot.x;
         this.betContainer.y = this.betSpot.y;
@@ -904,6 +899,7 @@ export class GameScene extends PIXI.Container {
 
     updateBetControls() {
         const hasBet = this.betManager.currentBet > 0;
+        this.betLabel.text = hasBet ? `$${this.betManager.currentBet}` : 'PLACE YOUR BET'
         this.dealBtn.setDisabled(!hasBet);
         this.clearBtn.setDisabled(!hasBet);
         this.undoBtn.setDisabled(!hasBet);
@@ -917,7 +913,7 @@ export class GameScene extends PIXI.Container {
 
             const success = this.betManager.doubleDown()
             if (!success) {
-                this.popup.show('NOT ENOUGH BALANCE!')
+                this.popup.show('NOT ENOUGH BALANCE!', 0)
                 return
             }
 
@@ -979,7 +975,13 @@ export class GameScene extends PIXI.Container {
             chip.x = 0
             chip.y = -(index * 6)  // stack upward
             this.betContainer.addChild(chip)
+
+            // newly added chips drop onto the stack
+            if (index >= this.prevChipCount) {
+                gsap.from(chip, { y: chip.y - 120, alpha: 0, duration: 0.35, ease: 'bounce.out' })
+            }
         })
+        this.prevChipCount = chips.length
     }
 
     setPositions() {

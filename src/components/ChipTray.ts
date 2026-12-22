@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js'
 import { Chip } from './Chip'
 import gsap from 'gsap';
+import { drawPanel } from '../ui/Theme'
 
 export class ChipTray extends PIXI.Container {
   selectedChip: number = 1;
@@ -9,6 +10,12 @@ export class ChipTray extends PIXI.Container {
   constructor(onBet: (amount: number) => void) {
     super();
     const chips = [1, 5, 10, 25, 50, 100];
+
+    // Backing plate
+    const plate = new PIXI.Graphics();
+    drawPanel(plate, (chips.length - 1) * 90 + 120, 104, 52, 0xf5c542, 0.55);
+    plate.position.set(-60, -52);
+    this.addChild(plate);
 
     chips.forEach((amount, index) => {
       const chip = new Chip(amount);
@@ -71,4 +78,3 @@ export class ChipTray extends PIXI.Container {
     }
   }
 }
-

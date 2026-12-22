@@ -3,6 +3,7 @@ import { Config } from './Config'
 import { GameScene } from '../scenes/GameScene'
 import { resize } from './Resize'
 import { manifest } from '../assets/manifest'
+import { loadFonts } from '../ui/Theme'
 
 export class Game {
     public app: PIXI.Application
@@ -18,6 +19,9 @@ export class Game {
             width: Config.width,
             height: Config.height,
             background: Config.background,
+            antialias: true,
+            resolution: Math.min(window.devicePixelRatio || 1, 2),
+            autoDensity: true,
             // resizeTo: window,
         })
 
@@ -25,7 +29,7 @@ export class Game {
 
         await PIXI.Assets.init({ manifest })
 
-        await PIXI.Assets.loadBundle('cards')
+        await Promise.all([PIXI.Assets.loadBundle('cards'), loadFonts()])
 
         resize(this.app)
 

@@ -1,6 +1,7 @@
 import * as PIXI from 'pixi.js'
 import gsap from 'gsap'
 import { IconButton } from './IconButton'
+import { Theme, drawPanel, goldTextFill } from '../ui/Theme'
 
 export class InsurancePopup extends PIXI.Container {
     private bg: PIXI.Graphics
@@ -15,41 +16,43 @@ export class InsurancePopup extends PIXI.Container {
 
         // Background
         this.bg = new PIXI.Graphics()
-        this.bg.beginFill(0x000000, 0.85)
-        this.bg.drawRoundedRect(0, 0, 500, 240, 20)
-        this.bg.endFill()
+        drawPanel(this.bg, 500, 240, 24)
         this.bg.pivot.set(250, 120)
         this.addChild(this.bg)
 
         // Title
-        this.titleText = new PIXI.Text('INSURANCE?', {
-            fill: '#FFD700',
-            fontSize: 42,
-            fontWeight: 'bold',
-            align: 'center',
+        this.titleText = new PIXI.Text({
+            text: 'INSURANCE?',
+            style: {
+                fontFamily: Theme.fontTitle,
+                fontSize: 42,
+                fontWeight: '800',
+                align: 'center',
+                fill: goldTextFill(),
+                stroke: { color: 0x3a2200, width: 5 },
+            },
         })
         this.titleText.anchor.set(0.5)
         this.titleText.y = -50
         this.addChild(this.titleText)
 
         // Amount text
-        this.amountText = new PIXI.Text('', {
-            fill: '#ffffff',
-            fontSize: 24,
-            align: 'center',
+        this.amountText = new PIXI.Text({
+            text: '',
+            style: { fontFamily: Theme.fontUI, fill: '#ffffff', fontSize: 22, fontWeight: '600', align: 'center' },
         })
         this.amountText.anchor.set(0.5)
         this.amountText.y = 10
         this.addChild(this.amountText)
 
         // Yes button
-        this.yesBtn = new IconButton('btn_insurance', 'YES', 48, 48, () => { })
-        this.yesBtn.position.set(-80, 70)
+        this.yesBtn = new IconButton('btn_insurance', 'YES', 40, 40, () => { }, Theme.win)
+        this.yesBtn.position.set(-90, 62)
         this.addChild(this.yesBtn)
 
         // No button
-        this.noBtn = new IconButton('btn_clear', 'NO', 48, 48, () => { })
-        this.noBtn.position.set(80, 70)
+        this.noBtn = new IconButton('btn_clear', 'NO', 40, 40, () => { }, Theme.lose)
+        this.noBtn.position.set(90, 62)
         this.addChild(this.noBtn)
     }
 

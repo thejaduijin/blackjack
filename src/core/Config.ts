@@ -1,5 +1,5 @@
 export const Config = {
   width: window.innerWidth,
   height: window.innerHeight,
-  background: 0x0b5e20,
+  background: 0x07130c,
 }
